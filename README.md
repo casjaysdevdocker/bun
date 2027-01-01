@@ -1,79 +1,81 @@
-## 👋 Welcome to bun 🚀  
+## 👋 Welcome to bun 🚀
 
-bun README  
-  
-  
-## Install my system scripts  
+This image provides the Bun JavaScript and TypeScript runtime. Mount your project at
+`/app`; the container installs dependencies and starts its `dev` script, or runs a
+TypeScript entrypoint when no `dev` script exists.
+
+## Install my system scripts
 
 ```shell
- sudo bash -c "$(curl -q -LSsf "https://github.com/systemmgr/installer/raw/main/install.sh")"
- sudo systemmgr --config && sudo systemmgr install scripts  
+sudo bash -c "$(curl -q -LSsf "https://github.com/systemmgr/installer/raw/main/install.sh")"
+sudo systemmgr --config && sudo systemmgr install scripts
 ```
-  
-## Automatic install/update  
-  
+
+## Automatic install/update
+
 ```shell
 dockermgr update bun
 ```
-  
+
 ## Install and run container
-  
+
 ```shell
-dockerHome="/srv/$USER/docker/casjaysdevdocker/bun/bun/latest/rootfs"
-mkdir -p "/srv/$USER/docker/bun/rootfs"
-git clone "https://github.com/dockermgr/bun" "$HOME/.local/share/CasjaysDev/dockermgr/bun"
-cp -Rfva "$HOME/.local/share/CasjaysDev/dockermgr/bun/rootfs/." "$dockerHome/"
+dockerHome="/srv/$USER/docker/casjaysdevdocker/bun/latest/volumes"
+mkdir -p "$dockerHome/app" "$dockerHome/data" "$dockerHome/config"
 docker run -d \
---restart always \
---privileged \
---name casjaysdevdocker-bun-latest \
---hostname bun \
--e TZ=${TIMEZONE:-America/New_York} \
--v "$dockerHome/data:/data:z" \
--v "$dockerHome/config:/config:z" \
--p 80:80 \
-casjaysdevdocker/bun:latest
+  --restart always \
+  --privileged \
+  --name casjaysdevdocker-bun-latest \
+  --hostname bun \
+  -e TZ="${TIMEZONE:-America/New_York}" \
+  -v "$dockerHome/app:/app:z" \
+  -v "$dockerHome/data:/data:z" \
+  -v "$dockerHome/config:/config:z" \
+  casjaysdevdocker/bun:latest
 ```
-  
-## via docker-compose  
-  
+
+Place a `package.json` and app source files in the mounted `app` directory. The image
+runs `bun install`, then `bun run dev` when the package defines a `dev` script. Without
+that script, it runs the first available `src/index.ts`, `index.ts`, `app.ts`, or
+`server.ts` entrypoint.
+
+## via docker-compose
+
 ```yaml
-version: "2"
 services:
-  ProjectName:
-    image: casjaysdevdocker/bun
+  bun:
+    image: casjaysdevdocker/bun:latest
     container_name: casjaysdevdocker-bun
     environment:
-      - TZ=America/New_York
-      - HOSTNAME=bun
+      TZ: America/New_York
+      HOSTNAME: bun
     volumes:
-      - "/srv/$USER/docker/casjaysdevdocker/bun/bun/latest/rootfs/data:/data:z"
-      - "/srv/$USER/docker/casjaysdevdocker/bun/bun/latest/rootfs/config:/config:z"
-    ports:
-      - 80:80
+      - "/srv/$USER/docker/casjaysdevdocker/bun/latest/volumes/app:/app:z"
+      - "/srv/$USER/docker/casjaysdevdocker/bun/latest/volumes/data:/data:z"
+      - "/srv/$USER/docker/casjaysdevdocker/bun/latest/volumes/config:/config:z"
     restart: always
 ```
-  
-## Get source files  
-  
+
+## Get source files
+
 ```shell
 dockermgr download src casjaysdevdocker/bun
 ```
-  
+
 OR
-  
+
 ```shell
 git clone "https://github.com/casjaysdevdocker/bun" "$HOME/Projects/github/casjaysdevdocker/bun"
 ```
-  
-## Build container  
-  
+
+## Build container
+
 ```shell
 cd "$HOME/Projects/github/casjaysdevdocker/bun"
-buildx 
+buildx
 ```
-  
-## Authors  
-  
-🤖 casjay: [Github](https://github.com/casjay) 🤖  
-⛵ casjaysdevdocker: [Github](https://github.com/casjaysdevdocker) [Docker](https://hub.docker.com/u/casjaysdevdocker) ⛵  
+
+## Authors
+
+🤖 casjay: [Github](https://github.com/casjay) 🤖
+⛵ casjaysdevdocker: [Github](https://github.com/casjaysdevdocker) [Docker](https://hub.docker.com/u/casjaysdevdocker) ⛵

@@ -1,58 +1,49 @@
 #!/usr/bin/env bash
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-##@Version           :  202511291200-git
+##@Version           :  202701010240-git
 # @@Author           :  CasjaysDev
 # @@Contact          :  CasjaysDev <docker-admin@casjaysdev.pro>
 # @@License          :  MIT
-# @@ReadME           :
-# @@Copyright        :  Copyright 2023 CasjaysDev
-# @@Created          :  Mon Aug 28 06:48:42 PM EDT 2023
+# @@Copyright        :  Copyright 2027 CasjaysDev
 # @@File             :  05-custom.sh
-# @@Description      :  script to install Bun
+# @@Description      :  Install the Bun runtime
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # shellcheck shell=bash
-# shellcheck disable=SC2016
-# shellcheck disable=SC2031
-# shellcheck disable=SC2120
-# shellcheck disable=SC2155
-# shellcheck disable=SC2199
-# shellcheck disable=SC2317
-# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-# Set bash options
-set -o pipefail
-[ "$DEBUGGER" = "on" ] && echo "Enabling debugging" && set -x$DEBUGGER_OPTIONS
-# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-# Set env variables
-exitCode=0
-LANG_VERSION="${LANG_VERSION:-latest}"
+set -eo pipefail
 
-# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-# Predefined actions
-echo "Installing Bun version: ${LANG_VERSION}"
+version="${LANG_VERSION:-latest}"
+installer="/tmp/bun-install.sh"
 
-# Install Bun
-if [ "$LANG_VERSION" = "latest" ]; then
-  echo "Installing latest Bun..."
-  curl -fsSL https://bun.sh/install | bash || exitCode=1
-else
-  echo "Installing Bun v${LANG_VERSION}..."
-  curl -fsSL https://bun.sh/install | bash -s "bun-v${LANG_VERSION}" || exitCode=1
+if [[ "$version" != "latest" && ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  printf 'Invalid LANG_VERSION: %s\n' "$version" >&2
+  exit 78
 fi
 
-# Move to /usr/local/bin
-if [ -f "$HOME/.bun/bin/bun" ]; then
-  mv "$HOME/.bun/bin/bun" /usr/local/bin/bun || exitCode=1
-  mv "$HOME/.bun/bin/bunx" /usr/local/bin/bunx || exitCode=1
-  rm -rf "$HOME/.bun"
-  echo "Bun installed successfully"
-  bun --version || exitCode=1
-else
-  echo "Bun installation failed" >&2
-  exitCode=1
+printf 'Installing Bun version: %s\n' "$version"
+if ! curl --fail --location --silent --show-error --connect-timeout 30 --max-time 180 \
+  https://bun.sh/install --output "$installer"; then
+  printf 'Unable to download the Bun installer\n' >&2
+  exit 69
 fi
 
-# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-# Set the exit code
-exit $exitCode
-# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-# ex: ts=2 sw=2 et filetype=sh
+if [[ "$version" == "latest" ]]; then
+  if ! bash "$installer"; then
+    printf 'Bun installer failed for latest\n' >&2
+    exit 69
+  fi
+else
+  if ! bash "$installer" "bun-v$version"; then
+    printf 'Bun installer failed for version %s\n' "$version" >&2
+    exit 69
+  fi
+fi
+
+if [[ ! -x "$HOME/.bun/bin/bun" || ! -x "$HOME/.bun/bin/bunx" ]]; then
+  printf 'Bun installer did not provide bun and bunx\n' >&2
+  exit 69
+fi
+install -m 0755 "$HOME/.bun/bin/bun" /usr/local/bin/bun
+install -m 0755 "$HOME/.bun/bin/bunx" /usr/local/bin/bunx
+rm -r -- "$HOME/.bun"
+rm -f -- "$installer"
+bun --version
